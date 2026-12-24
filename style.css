@@ -56,7 +56,11 @@ nav button{flex:1;max-width:120px;min-height:50px;font-size:11px;font-weight:600
 #toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 76px);max-width:588px;margin:auto;background:#1E293B;color:#fff;border-radius:14px;padding:13px 16px;display:none;gap:14px;justify-content:space-between;align-items:center;font-size:15px;border:1px solid #475569}#toast.on{display:flex}#toast button{color:#F9B8CB;font-weight:650;min-height:32px}
 .pusto{text-align:center;padding:26px 16px;color:var(--t2)}
 #plik{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
+html:has(dialog[open]){overflow:hidden}
+.oko{width:44px;height:44px;color:var(--t2);flex:none;display:grid;place-items:center}.oko svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 [hidden]{display:none!important}
 .rz.z .kn{padding:0 10px;white-space:nowrap;flex:1 1 auto}.wi .b,.w .r{white-space:nowrap}
 .f select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237B889E' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px;padding-right:34px}
 .hero .kn{padding:0 8px;white-space:nowrap;flex:1 1 auto}.hero .kn.d{flex:1 1 auto}
+.f2,.dwa{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}label.f{min-width:0}
+.hero .rz{flex-wrap:wrap}
