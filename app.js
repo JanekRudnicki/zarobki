@@ -217,7 +217,7 @@ async function udost(nazwa, typ, t) {
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nazwa; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); return true;
 }
-const WER = 3;
+const WER = 4;
 function wczytajPlik() { const i = $('#plik'); i.value = ''; i.click(); }
 function info(t, op, b) { const d = $('#pytanie'); d.onclick = d.onclose = null; d.innerHTML = `<form><div class="nag"><b>${esc(t)}</b></div><p>${esc(op)}</p>${b ? '<div class="rz"><button type="button" class="kn" id="infoOk">OK</button></div>' : ''}</form>`; if (!d.open) d.showModal(); if (b) $('#infoOk').onclick = () => d.close(); }
 async function plikWybrany(f) {
@@ -267,7 +267,10 @@ document.addEventListener('change', e => { if (e.target.matches('[data-lupa]')) 
 const IK = { start: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', zmiany: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>', wyplaty: '<rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/>', stat: '<path d="M5 20v-7M12 20V5M19 20v-10"/>', wiecej: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>' };
 function rys(gora) {
   C = S.licz(st, dzis()); maska = true; $('#ekran').innerHTML = { start: eStart, zmiany: eZmiany, wyplaty: eWyplaty, stat: eStat, wiecej: eWiecej }[U.t](); maska = false;
-  $('#tab').innerHTML = [['start', 'Start'], ['zmiany', 'Zmiany'], ['wyplaty', 'Wypłaty'], ['stat', 'Statystyki'], ['wiecej', 'Więcej']].map(([k, t]) => `<button class="${U.t === k ? 'on' : ''}" data-a="tab" data-v="${k}"${U.t === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IK[k]}</svg>${t}</button>`).join('');
+  const ZAK = [['start', 'Start'], ['zmiany', 'Zmiany'], ['wyplaty', 'Wypłaty'], ['stat', 'Statystyki'], ['wiecej', 'Więcej']], n = $('#tab');
+  if (!n.children.length) n.innerHTML = '<i class="soczewka" aria-hidden="true"></i>' + ZAK.map(([k, t]) => `<button data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IK[k]}</svg>${t}</button>`).join('');
+  n.querySelectorAll('button').forEach(b => { const w = b.dataset.v === U.t; b.classList.toggle('on', w); w ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  n.style.setProperty('--i', ZAK.findIndex(z => z[0] === U.t));
   if (gora) scrollTo(0, 0);
 }
 let ost = dzis(); document.addEventListener('visibilitychange', () => { if (!document.hidden && dzis() !== ost && !form) { ost = dzis(); rys(); } });
