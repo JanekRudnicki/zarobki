@@ -91,3 +91,15 @@ dialog[open]{animation:wjazd .34s cubic-bezier(.2,1.1,.4,1)}@keyframes wjazd{fro
 /* zanikanie treści pod paskiem – czytelność niezależnie od jakości rozmycia */
 body::after{content:"";position:fixed;inset:auto 0 0;height:calc(env(safe-area-inset-bottom) + 96px);background:linear-gradient(to top,var(--bg) 0,var(--bg) 38%,transparent);opacity:.94;pointer-events:none}
 nav,.przy,#toast{z-index:2}#toast{background:rgba(24,32,48,.92)}.przy{background:var(--sz2)}
+
+/* kalendarz, fokus paneli, wyraźniejsze „zaplanowane” */
+.kal{gap:8px 7px}.dz.dzis{box-shadow:0 0 0 1.5px var(--k),0 0 0 3.5px var(--at)}
+dialog:focus,dialog:focus-visible{outline:none}
+.pas{gap:2px}
+@media(prefers-color-scheme:dark){:root{--a:#A8234C;--p:#E3AABC}.dz.NIE{color:#2A0F18}}
+.mt{min-height:52px}.mt.x .b{color:#DC2626}@media(prefers-color-scheme:dark){.mt.x .b{color:#FF7B7B}}
+
+/* okienka na środku ekranu */
+dialog{margin:auto;width:calc(100% - 36px);max-width:520px;border-radius:30px;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px)}
+dialog form{padding:20px 18px}
+dialog[open]{animation:zjaw .2s ease-out}@keyframes zjaw{from{transform:scale(.95);opacity:0}}
