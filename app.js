@@ -144,7 +144,7 @@ function tabMies() {
 const samodz = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 function ePowitanie() {
   return nagl('Zarobki', 'Zmiany, wypłaty i urlop w telefonie') + (samodz() ? '' : `<div class="al"><span><b>Najpierw zainstaluj.</b> W Safari: Udostępnij → Do ekranu początkowego. Potem otwórz aplikację z ikony i dopiero tam zaimportuj plik – Safari i zainstalowana aplikacja mają osobne dane.</span></div>`) +
-    `<section class="hero"><p class="g" style="font-size:24px">Przenieś dane z Excela</p><p class="s">Wybierz plik Zarobki.xlsm. Zostanie odczytany w telefonie i nigdzie nie jest wysyłany.</p><div class="rz"><button class="kn" data-a="import">Wybierz plik</button></div></section><div class="rz"><button class="kn d" data-a="odzera">Zacznij od zera</button></div><p class="s" style="margin-top:12px">Tym samym przyciskiem wczytasz kopię zapasową (.json).</p>`;
+    `<section class="hero"><p class="g" style="font-size:24px">Przenieś dane z Excela</p><p class="s">Wybierz plik Zarobki.xlsm. Zostanie odczytany w telefonie i nigdzie nie jest wysyłany.</p><div class="rz"><button class="kn" data-a="import">Wybierz plik</button></div></section><div class="rz"><button class="kn d" data-a="odzera">Zacznij od zera</button></div><p class="s" style="margin-top:12px">Tym samym przyciskiem wczytasz kopię zapasową (.json). Wersja ${WER}.</p>`;
 }
 function eZmiany() {
   if (U.pod === 'grafik') return eGrafik();
@@ -204,7 +204,7 @@ function eWiecej() {
   return nagl('Więcej') + '<h2 style="margin-top:0">Kalkulatory</h2><div class="lista">' + mn('kzm', 'Ile zarobię na zmianie', 'Przydatne przy dyspozycyjności') + mn('kcel', 'Ile zmian do kwoty', 'Według średniej z odbytych zmian') + mn('kurl', 'Urlop', `Zostało ${h1(C.u.zostalo)} · ≈ ${zl(C.u.zostalo * C.u.stawka * C.wspNetto, 0)} netto`) + mn('ketat', 'Etat i ponadwymiar', 'Norma miesiąca i godziny ponad nią') + '</div><h2>Dane</h2><div class="lista">' +
     mn('ics', 'Eksport do kalendarza (.ics)', `${n} ${odm(n, 'zmiana', 'zmiany', 'zmian')} od dziś, przypomnienie godzinę wcześniej`) + mn('kopia', 'Zrób kopię zapasową', st.kopia ? 'Ostatnia: ' + dlr(st.kopia) : 'Jeszcze nie było. Zapisz ją w Plikach / iCloud.') + mn('import', 'Importuj plik', 'Excel (.xlsm) albo kopia zapasowa (.json)') + mn('ostrz', 'Kontrola danych', C.ost.length ? `Ostrzeżenia: ${C.ost.length}` : 'Brak ostrzeżeń') + '</div><h2>Ustawienia</h2><div class="lista">' +
     mn('ustawki', 'Stawki godzinowe', C.stawkaDzis ? `Obecnie ${zl(C.stawkaDzis)} brutto / h` : 'Wpisz stawkę') + mn('uskl', 'Składki i podatek', `ZUS ${pr(s.zus, 2)} · zdrowotna ${pr(s.zdrow)} · PIT ${p.pitZero ? '0% (ulga dla młodych)' : pr(s.pit)}`) + mn('unetto', 'Sposób liczenia netto', { 'Wzór': 'Wzór – jak na pasku', Auto: 'Automatycznie z przelewów', 'Ręczny': 'Własny współczynnik' }[p.tryb]) + mn('upula', 'Pula urlopu', Object.entries(p.pula).map(([y, h]) => `${y}: ${hh(h)}`).join(' · ') || 'Wpisz pulę na rok') + mn('upraca', 'Praca i przerwy', `Etat ${wej(p.etat)} · przerwa ${nf(p.dlPrzerwy * 60, 0)} min powyżej ${hh(p.progPrzerwy)}`) + mn('uinne', 'Wypłata, L4, kalendarz', `Wypłata ${p.dzWyp}. · dyspozycyjność do ${p.dzDyspo}.`) +
-    `</div><div class="rz" style="margin-top:28px"><button class="kn d x" data-a="wyczysc">Usuń wszystkie dane</button></div><p class="s" style="margin-top:14px">Dane są zapisane tylko na tym urządzeniu. Usunięcie aplikacji z ekranu początkowego je kasuje, dlatego rób kopie. Kwoty to szacunki – rozstrzyga pasek.</p>`;
+    `</div><div class="rz" style="margin-top:28px"><button class="kn d x" data-a="wyczysc">Usuń wszystkie dane</button></div><p class="s" style="margin-top:14px">Dane są zapisane tylko na tym urządzeniu. Usunięcie aplikacji z ekranu początkowego je kasuje, dlatego rób kopie. Kwoty to szacunki – rozstrzyga pasek. Wersja ${WER}.</p>`;
 }
 function fUst(t, pola, op, spr) { arkusz({ t, op, pola: pola.map(f => ({ ...f, v: f.pc ? st.p[f.k] * 100 : st.p[f.k] === true ? '1' : st.p[f.k] === false ? '' : st.p[f.k] })), ok: w => { for (const f of pola) if (f.t === 'num' && !f.op && !(w[f.k] >= 0)) return `Popraw pole „${f.l}”.`; const b = spr && spr(w); if (b) return b; zmien(s => pola.forEach(f => { s.p[f.k] = f.pc ? S.rnd(w[f.k] / 100, 6) : typeof st.p[f.k] === 'boolean' ? w[f.k] === '1' : f.lb ? +w[f.k] : w[f.k]; }), 'Zapisano ustawienia'); } }); }
 
@@ -216,15 +216,22 @@ async function udost(nazwa, typ, t) {
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nazwa; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); return true;
 }
-function wczytajPlik() {
-  const i = document.createElement('input'); i.type = 'file'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try {
-    const b = await f.arrayBuffer(), z = new Uint8Array(b, 0, 2); let n, pom = 0;
+const WER = 2;
+function wczytajPlik() { const i = $('#plik'); i.value = ''; i.click(); }
+function info(t, op, b) { const d = $('#pytanie'); d.onclick = d.onclose = null; d.innerHTML = `<form><div class="nag"><b>${esc(t)}</b></div><p>${esc(op)}</p>${b ? '<div class="rz"><button type="button" class="kn" id="infoOk">OK</button></div>' : ''}</form>`; if (!d.open) d.showModal(); if (b) $('#infoOk').onclick = () => d.close(); }
+async function plikWybrany(f) {
+  try {
+    info('Wczytuję plik…', `${f.name} · ${nf(f.size / 1024, 0)} KB`); await new Promise(r => setTimeout(r, 60));
+    const b = await f.arrayBuffer(); if (!b.byteLength) throw new Error('Plik jest pusty. Jeśli leży w iCloud lub na Dysku Google, najpierw pobierz go na telefon.');
+    const z = new Uint8Array(b, 0, Math.min(2, b.byteLength)); let n, pom = 0;
     if (z[0] === 0x50 && z[1] === 0x4B) { const r = await Excel.importuj(b); n = sprawdz(r.st); pom = r.pom; } else { let j; try { j = JSON.parse(new TextDecoder().decode(b)); } catch (e) { throw new Error('Nieobsługiwany plik. Wybierz Zarobki.xlsm albo kopię .json.'); } n = sprawdz(j); }
     const t = `${n.shifts.length} ${odm(n.shifts.length, 'wpis', 'wpisy', 'wpisów')}, ${n.pay.length} ${odm(n.pay.length, 'przelew', 'przelewy', 'przelewów')}`;
+    $('#pytanie').close(); await new Promise(r => setTimeout(r, 30));
     if (!pusty() && !await pytaj('Zastąpić obecne dane?', `W pliku jest ${t}. Obecne dane w aplikacji (${st.shifts.length} wpisów) zostaną zastąpione.`, 'Zastąp')) return;
-    popr = JSON.stringify(st); st = n; st.zm = 0; if (zapisz()) { U.t = 'start'; rys(1); toast(`Zaimportowano: ${t}${pom ? `. Wiersze do sprawdzenia: ${pom}` : ''}`, true); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }
-  } catch (e) { toast(e.message || 'Nie udało się odczytać pliku.'); } }; i.click();
+    popr = JSON.stringify(st); st = n; st.zm = 0; if (zapisz()) { U.t = 'start'; rys(1); toast(`Zaimportowano: ${t}${pom ? `. Wiersze do sprawdzenia: ${pom}` : ''}`, true); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
+  } catch (e) { info('Nie udało się wczytać pliku', `${e.message || e} (${f.name}, wersja ${WER})`, 1); }
 }
+['change', 'input'].forEach(z => $('#plik').addEventListener(z, () => { const i = $('#plik'), f = i.files[0]; if (f && i.ost !== f) { i.ost = f; plikWybrany(f); } }));
 const A = {
   tab: v => { $('#toast').classList.remove('on'); U.t = v; U.pod = null; rys(1); }, zamknij, cofnij: () => { if (popr) { st = JSON.parse(popr); popr = null; zapisz(); rys(); toast('Cofnięto'); } }, usunF: () => { const f = form.us; zamknij(); f(); },
   tak: oznacz, inne: v => fZmiana(C.rows.find(x => x.id === v), true), edytuj: v => fZmiana(C.rows.find(x => x.id === v)), nowa: () => fZmiana(null), dzien: v => { const r = C.rows.find(x => x.date === v); fZmiana(r || { date: v, status: v < C.dzis ? 'TAK' : 'NIE' }); },
@@ -261,4 +268,5 @@ function rys(gora) {
 }
 let ost = dzis(); document.addEventListener('visibilitychange', () => { if (!document.hidden && dzis() !== ost && !form) { ost = dzis(); rys(); } });
 wczytaj(); rys();
+if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!form && !$('#pytanie').open) location.reload(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

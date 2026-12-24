@@ -1,18 +1,39 @@
 /* Import skoroszytu Zarobki (.xlsm/.xlsx) bezpośrednio w telefonie. Bez bibliotek i bez wysyłania pliku. */
 (function (g) {
 'use strict';
+// rozpakowanie DEFLATE (RFC 1951) w czystym JS – działa w każdej wersji iOS
+function inflate(s, size) {
+  let out = new Uint8Array(size || s.length * 6), n = 0, p = 0, b = 0, c = 0;
+  const LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258], LX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],
+    DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13], zly = () => { throw new Error('Plik jest uszkodzony lub niepełny.'); };
+  const bits = k => { while (c < k) { if (p >= s.length) zly(); b |= s[p++] << c; c += 8; } const v = b & ((1 << k) - 1); b >>>= k; c -= k; return v; };
+  const tree = l => { const cnt = new Uint16Array(16), off = new Uint16Array(16), sym = new Uint16Array(l.length); l.forEach(x => cnt[x]++); cnt[0] = 0; for (let i = 1; i < 16; i++) off[i] = off[i - 1] + cnt[i - 1]; l.forEach((x, i) => { if (x) sym[off[x]++] = i; }); return { cnt, sym }; };
+  const get = t => { let code = 0, first = 0, idx = 0; for (let i = 1; i < 16; i++) { code |= bits(1); const k = t.cnt[i]; if (code - first < k) return t.sym[idx + code - first]; idx += k; first = (first + k) << 1; code <<= 1; } zly(); };
+  const room = k => { if (n + k > out.length) { const o = new Uint8Array(Math.max(out.length * 2, n + k)); o.set(out); out = o; } };
+  let end; do {
+    end = bits(1); const t = bits(2); let lt, dt;
+    if (t === 0) { b = c = 0; const k = s[p] | s[p + 1] << 8; p += 4; if (p + k > s.length) zly(); room(k); out.set(s.subarray(p, p + k), n); n += k; p += k; continue; }
+    if (t === 1) { lt = tree(Array.from({ length: 288 }, (_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8)); dt = tree(Array(30).fill(5)); }
+    else if (t === 2) {
+      const hl = bits(5) + 257, hd = bits(5) + 1, hc = bits(4) + 4, cl = Array(19).fill(0), l = []; for (let i = 0; i < hc; i++) cl[[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15][i]] = bits(3);
+      const ct = tree(cl); while (l.length < hl + hd) { const x = get(ct); if (x < 16) l.push(x); else { const v = x === 16 ? l[l.length - 1] : 0; for (let r = x === 16 ? 3 + bits(2) : x === 17 ? 3 + bits(3) : 11 + bits(7); r--;) l.push(v); } }
+      lt = tree(l.slice(0, hl)); dt = tree(l.slice(hl, hl + hd));
+    } else zly();
+    for (;;) { let x = get(lt); if (x === 256) break; if (x < 256) { room(1); out[n++] = x; continue; } x -= 257; const len = LB[x] + bits(LX[x]), d = get(dt), ds = DB[d] + bits(DX[d]); if (ds > n) zly(); room(len); for (let i = 0; i < len; i++, n++) out[n] = out[n - ds]; }
+  } while (!end);
+  return out.subarray(0, n);
+}
 async function unzip(buf) {
   const v = new DataView(buf), u = new Uint8Array(buf), out = {}; let i = buf.byteLength - 22;
   while (i >= 0 && v.getUint32(i, true) !== 0x06054b50) i--;
   if (i < 0) throw new Error('To nie jest plik Excel (.xlsm lub .xlsx).');
   let o = v.getUint32(i + 16, true); const n = v.getUint16(i + 10, true), td = new TextDecoder();
   for (let k = 0; k < n; k++) {
-    const met = v.getUint16(o + 10, true), cs = v.getUint32(o + 20, true), nl = v.getUint16(o + 28, true), el = v.getUint16(o + 30, true), cl = v.getUint16(o + 32, true), lo = v.getUint32(o + 42, true);
+    const met = v.getUint16(o + 10, true), cs = v.getUint32(o + 20, true), us = v.getUint32(o + 24, true), nl = v.getUint16(o + 28, true), el = v.getUint16(o + 30, true), cl = v.getUint16(o + 32, true), lo = v.getUint32(o + 42, true);
     const name = td.decode(u.subarray(o + 46, o + 46 + nl)); o += 46 + nl + el + cl;
     out[name] = async () => {
       const s = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), d = u.slice(s, s + cs);
-      if (met === 0) return td.decode(d);
-      return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      return td.decode(met === 0 ? d : inflate(d, us));
     };
   }
   return out;

@@ -26,4 +26,4 @@ Wymaga iOS 16.4 lub nowszego.
 | `engine.js` | obliczenia (netto, L4, urlop, statystyki) |
 | `xlsx.js` | import skoroszytu |
 | `app.js`, `style.css`, `index.html` | ekrany |
-| `sw.js` | tryb offline; po każdej zmianie plików podnieś numer `zarobki-1` |
+| `sw.js` | tryb offline; po każdej zmianie plików podnieś numer `zarobki-2` (i `WER` w `app.js`) |
