@@ -103,3 +103,7 @@ dialog:focus,dialog:focus-visible{outline:none}
 dialog{margin:auto;width:calc(100% - 36px);max-width:520px;border-radius:30px;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px)}
 dialog form{padding:20px 18px}
 dialog[open]{animation:zjaw .2s ease-out}@keyframes zjaw{from{transform:scale(.95);opacity:0}}
+
+/* trwająca zmiana */
+.hero .pas.zm{height:12px;border-radius:6px;background:rgba(255,255,255,.22);margin:12px 0 0;gap:0}.hero .pas.zm i{background:#fff;border-radius:6px;transition:width .6s}
+.pory{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--t2);margin:-2px 0 14px}.pory b{color:var(--t)}

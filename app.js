@@ -18,7 +18,7 @@ const kl = (r, d) => S.jestUrlop(r.status) ? 'URLOP' : r.status === 'NIE' && r.d
 function sprawdz(o) {
   if (!o || o.v !== 1 || !Array.isArray(o.shifts) || !Array.isArray(o.pay) || !o.p) throw new Error('To nie jest kopia zapasowa aplikacji Zarobki.');
   const D = /^\d{4}-\d\d-\d\d$/, G = /^\d\d:\d\d$/, w = S.domyslne(), n = x => Number.isFinite(+x) ? +x : 0;
-  w.shifts = o.shifts.filter(s => D.test(s.date) && ST[s.status]).map(s => ({ id: String(s.id || nid()), date: s.date, od: G.test(s.od) ? s.od : null, do: G.test(s.do) ? s.do : null, dod: n(s.dod), status: s.status, uw: String(s.uw || ''), url: n(s.url) }));
+  w.shifts = o.shifts.filter(s => D.test(s.date) && ST[s.status]).map(s => ({ id: String(s.id || nid()), date: s.date, od: G.test(s.od) ? s.od : null, do: G.test(s.do) ? s.do : null, dod: n(s.dod), status: s.status, uw: String(s.uw || ''), url: n(s.url), prz: s.prz == null || !(+s.prz >= 0 && +s.prz <= 1440) ? null : Math.round(+s.prz) }));
   w.pay = o.pay.filter(x => /^\d{4}-\d\d$/.test(x.m)).map(x => ({ id: String(x.id || nid()), m: x.m, kw: n(x.kw), date: D.test(x.date) ? x.date : null, uw: String(x.uw || '') }));
   for (const k in w.p) if (o.p[k] !== undefined && (w.p[k] === null || typeof o.p[k] === typeof w.p[k])) w.p[k] = o.p[k];
   w.p.stawki = w.p.stawki.filter(x => D.test(x.od)).map(x => ({ od: x.od, kw: n(x.kw) }));
@@ -65,18 +65,19 @@ const podsum = r => r.status === 'L4' ? `${zl(r.brutto)} brutto · <b>${zl(r.net
 
 function fZmiana(r, tylkoGodz) {
   const now = r && r.id, nowy = !now, wz = r || {};
-  const zbuduj = w => ({ id: now || nid(), date: w.date, od: w.od || null, do: w.do || null, dod: w.dod || 0, status: w.status, uw: w.uw, url: S.jestUrlop(w.status) ? w.url || 0 : 0 });
+  const zbuduj = w => ({ id: now || nid(), date: w.date, od: w.od || null, do: w.do || null, dod: w.dod || 0, status: w.status, uw: w.uw, url: S.jestUrlop(w.status) ? w.url || 0 : 0, prz: w.status === 'TAK' || w.status === 'NIE' ? w.prz : null });
   const kolizja = w => st.shifts.find(s => s.date === w.date && s.id !== now);
   const wstaw = (s, n) => { s.shifts = s.shifts.filter(x => x.id !== n.id && x.date !== n.date).concat(n); };
-  arkusz({ t: tylkoGodz ? 'Rzeczywiste godziny' : nowy ? 'Nowa zmiana' : 'Edycja wpisu', us: !nowy && !tylkoGodz && (() => { zmien(s => { s.shifts = s.shifts.filter(x => x.id !== now); }, 'Usunięto: ' + dl(r.date)); }),
+  arkusz({ t: tylkoGodz ? 'Inne godziny i przerwa' : nowy ? 'Nowa zmiana' : 'Edycja wpisu', us: !nowy && !tylkoGodz && (() => { zmien(s => { s.shifts = s.shifts.filter(x => x.id !== now); }, 'Usunięto: ' + dl(r.date)); }),
     pola: [{ k: 'date', l: 'Data', t: 'date', v: wz.date || C.dzis }, { k: 'status', l: 'Status', t: 'sel', o: Object.entries(ST), v: tylkoGodz ? 'TAK' : wz.status || 'NIE' },
-      [{ k: 'od', l: 'Od', t: 'time', v: wz.od }, { k: 'do', l: 'Do', t: 'time', v: wz.do }], { k: 'url', l: 'Godziny urlopu', t: 'num', v: wz.url || C.u.dzien },
+      [{ k: 'od', l: 'Od', t: 'time', v: wz.od }, { k: 'do', l: 'Do', t: 'time', v: wz.do }], { k: 'prz', l: 'Bezpłatna przerwa (min)', t: 'num', v: wz.prz, h: `Puste = automatycznie (${nf(st.p.dlPrzerwy * 60, 0)} min, gdy zmiana jest dłuższa niż ${hh(st.p.progPrzerwy)}). 0 = bez przerwy.` }, { k: 'url', l: 'Godziny urlopu', t: 'num', v: wz.url || C.u.dzien },
       { k: 'dod', l: 'Dodatek / premia (zł brutto)', t: 'num', v: wz.dod || '' }, { k: 'uw', l: 'Uwagi', v: wz.uw }],
-    wid: (k, w) => tylkoGodz ? k === 'od' || k === 'do' : k === 'od' || k === 'do' ? !S.jestUrlop(w.status) : k === 'url' ? S.jestUrlop(w.status) : k === 'dod' ? w.status !== 'L4' : true,
+    wid: (k, w) => k === 'prz' ? w.status === 'TAK' || w.status === 'NIE' : tylkoGodz ? k === 'od' || k === 'do' : k === 'od' || k === 'do' ? !S.jestUrlop(w.status) : k === 'url' ? S.jestUrlop(w.status) : k === 'dod' ? w.status !== 'L4' : true,
     bt: w => kolizja(w) ? 'Nadpisz wpis' : tylkoGodz ? '✓ Przepracowana' : 'Zapisz',
     pod: w => { if (!w.date) return ''; const n = zbuduj(w), q = symul(s => wstaw(s, n)).rows.find(x => x.id === n.id), k = kolizja(w);
-      return `${S.DNI[S.wd(w.date)]}, ${dlr(w.date)}${q.brutto ? '<br>' + podsum(q) : ''}${k ? `<br><b class="zle">Ten dzień ma już wpis (${esc(ST[k.status].toLowerCase())}) – zostanie nadpisany.</b>` : ''}`; },
+      return `${S.DNI[S.wd(w.date)]}, ${dlr(w.date)}${q.brutto ? '<br>' + podsum(q) : ''}${q.godz && n.prz == null && q.przerwa ? `<br>Przerwa: ${nf(q.przerwa * 60, 0)} min (automatycznie)` : ''}${k ? `<br><b class="zle">Ten dzień ma już wpis (${esc(ST[k.status].toLowerCase())}) – zostanie nadpisany.</b>` : ''}`; },
     ok: w => { if (!w.date) return 'Podaj datę.'; if ((w.status === 'TAK' || w.status === 'NIE') && (!w.od || !w.do)) return 'Podaj godziny od i do.'; if (w.status !== 'L4' && !S.jestUrlop(w.status) && w.od === w.do) return 'Godziny od i do są takie same.'; if (S.jestUrlop(w.status) && !(w.url > 0)) return 'Podaj godziny urlopu.';
+      if (w.status === 'TAK' || w.status === 'NIE') { const m = x => +x.slice(0, 2) * 60 + +x.slice(3), dlg = (m(w.do) - m(w.od) + 1440) % 1440; if (w.prz == null ? $('#f-prz').value.trim() : !(w.prz >= 0 && w.prz % 1 === 0)) return 'Podaj przerwę w pełnych minutach.'; if (w.prz >= dlg) return 'Przerwa nie może być dłuższa niż zmiana.'; }
       const n = zbuduj(w); if (S.jestUrlop(n.status)) n.od = n.do = null; zmien(s => wstaw(s, n), () => { const q = C.rows.find(x => x.id === n.id); return (tylkoGodz ? 'Przepracowana: ' : 'Zapisano: ') + dl(n.date) + (q.netto ? ' · ' + zl(q.netto) + ' netto' : ''); }); } });
 }
 const zakres = (a, b) => { const o = []; for (let d = a; d <= b && o.length < 367; d = S.addD(d, 1)) o.push(d); return o; };
@@ -86,11 +87,11 @@ function fUrlop() {
   arkusz({ t: 'Urlop', op: 'Liczą się dni od poniedziałku do piątku, bez świąt.', b: 'Dodaj urlop', pola: [[{ k: 'a', l: 'Pierwszy dzień', t: 'date', v: C.dzis }, { k: 'b', l: 'Ostatni dzień', t: 'date', v: C.dzis }], { k: 'h', l: 'Godzin na dzień', t: 'num', v: C.u.dzien, h: `Przy etacie ${wej(st.p.etat)} pracodawca liczy ${hh(C.u.dzien)}.` }, { k: 's', l: 'Rodzaj', t: 'sel', o: [['URLOP', 'Wypoczynkowy'], ['URLOP NŻ', 'Na żądanie']], v: 'URLOP' }],
     pod: w => { const p = plan(w); if (!p) return ''; const g = p.n.length * (w.h || 0), y = w.a.slice(0, 4), l = C.u.lata[y]; return `${p.n.length} ${odm(p.n.length, 'dzień', 'dni', 'dni')} · ${h1(g)} · ok. ${zl(g * C.u.stawka * C.wspNetto)} netto${l ? `<br>Zostanie w ${y}: ${h1(l.zostalo - g)}` : ''}${p.pom ? `<br>Pominięte (mają już wpis): ${p.pom}` : ''}`; },
     ok: w => { const p = plan(w); if (!p) return 'Ostatni dzień jest przed pierwszym.'; if (!(w.h > 0)) return 'Podaj godziny.'; if (!p.n.length) return 'Brak dni do dodania w tym okresie.';
-      zmien(s => p.n.forEach(d => s.shifts.push({ id: nid(), date: d, od: null, do: null, dod: 0, status: w.s, uw: 'Urlop wypoczynkowy', url: w.h })), `Dodano urlop: ${p.n.length} ${odm(p.n.length, 'dzień', 'dni', 'dni')}`); } });
+      zmien(s => p.n.forEach(d => s.shifts.push({ id: nid(), date: d, od: null, do: null, dod: 0, status: w.s, uw: 'Urlop wypoczynkowy', url: w.h, prz: null })), `Dodano urlop: ${p.n.length} ${odm(p.n.length, 'dzień', 'dni', 'dni')}`); } });
 }
 function fL4() {
   const plan = w => { if (!w.a || !w.b || w.b < w.a || S.diffD(w.b, w.a) > 182) return null; const o = { n: [], z: [], p: 0 }; zakres(w.a, w.b).forEach(d => { const s = st.shifts.find(x => x.date === d); !s ? o.n.push(d) : s.status === 'NIE' ? o.z.push(s.id) : s.status !== 'L4' && o.p++; }); return o; };
-  const wst = (s, o) => { s.shifts.forEach(x => { if (o.z.includes(x.id)) x.status = 'L4'; }); o.n.forEach(d => s.shifts.push({ id: 'l' + d, date: d, od: null, do: null, dod: 0, status: 'L4', uw: 'L4', url: 0 })); };
+  const wst = (s, o) => { s.shifts.forEach(x => { if (o.z.includes(x.id)) x.status = 'L4'; }); o.n.forEach(d => s.shifts.push({ id: 'l' + d, date: d, od: null, do: null, dod: 0, status: 'L4', uw: 'L4', url: 0, prz: null })); };
   arkusz({ t: 'Zwolnienie L4', op: 'Płatne za każdy dzień kalendarzowy, także weekendy. Kwota to szacunek.', b: 'Dodaj L4', pola: [[{ k: 'a', l: 'Pierwszy dzień', t: 'date', v: C.dzis }, { k: 'b', l: 'Ostatni dzień', t: 'date', v: C.dzis }]],
     pod: w => { const o = plan(w); if (!o) return ''; const q = symul(s => wst(s, o)).rows.filter(r => r.status === 'L4' && r.date >= w.a && r.date <= w.b); return `${q.length} ${odm(q.length, 'dzień', 'dni', 'dni')} · ${zl(S.sum(q, r => r.brutto))} brutto · <b>${zl(S.sum(q, r => r.netto))} netto</b>${o.z.length ? `<br>Zaplanowane zmiany zamienione na L4: ${o.z.length}` : ''}${o.p ? `<br>Pominięte (przepracowane lub urlop): ${o.p}` : ''}`; },
     ok: w => { const o = plan(w); if (!o) return 'Sprawdź daty (okres do 182 dni).'; if (!o.n.length && !o.z.length) return 'Brak dni do dodania w tym okresie.'; zmien(s => { wst(s, o); s.shifts.forEach(x => { if (/^l\d/.test(x.id)) x.id = nid(); }); }, `Dodano L4: ${o.n.length + o.z.length} ${odm(o.n.length + o.z.length, 'dzień', 'dni', 'dni')}`); } });
@@ -108,20 +109,40 @@ const poz = (a, b, k = '') => `<div class="wi"><span>${a}</span><span class="b $
 const nagl = (t, s, x = '') => `<header><div><h1>${t}</h1>${s ? `<p class="s">${s}</p>` : ''}</div>${x}</header>`;
 const wiersz = r => `<button class="w" data-a="edytuj" data-v="${esc(r.id)}"><span class="kd"><b>${+r.date.slice(8)}</b><small>${D3[r.wd]}</small></span><i class="pk ${kl(r, C.dzis)}"></i><span class="m"><p class="b">${S.jestUrlop(r.status) ? ST[r.status] + ' · ' + hh(r.platne || 0) : r.status === 'L4' ? 'L4 – chorobowe' : g0(r.od) + ' – ' + g0(r.do)}</p><p class="s">${kl(r, C.dzis) === 'PO' ? '<span class="zle b">do potwierdzenia</span>' : [r.pora, r.platne && !S.jestUrlop(r.status) ? hh(r.platne) : ''].filter(Boolean).join(' · ')}${r.uw && r.uw !== ST[r.status] ? (r.pora ? ' · ' : '') + uwg(r.uw) : ''}</p></span><span class="r b">${zl(r.netto)}</span></button>`;
 
+const gm = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+let zywa = null; // id zmiany pokazywanej teraz jako trwająca
+function eHero() {
+  const t = new Date(), c = C, L = S.trwa(c, t); zywa = L && L.r.id;
+  const prz = r => `<div class="rz"><button class="kn" data-a="tak" data-v="${esc(r.id)}">✓ Przepracowana</button><button class="kn d" data-a="inne" data-v="${esc(r.id)}">Inne godziny</button></div>`;
+  if (L) { const r = L.r, p = Math.floor(L.cz * 100);
+    return `<section class="hero"><p class="s">Jesteś na zmianie${r.uw ? ' · ' + uwg(r.uw) : ''}</p><p class="g">${g0(r.od)} – ${g0(r.do)}</p>
+    <div class="pas zm" role="progressbar" aria-label="Postęp zmiany" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><i id="lvP" style="width:${L.cz * 100}%"></i></div>
+    <div class="li"><span class="s">Minęło<b id="lvM">${gm(L.min)}</b></span><span class="s">Zostało<b id="lvZ">${gm(L.zost)}</b></span><span class="s">Postęp<b id="lvC">${p}%</b></span></div>
+    <p class="s" style="margin-top:12px">Cała zmiana: ${hh(r.platne || 0)} płatne · ≈ ${zl(r.netto)} netto</p>${r.status === 'NIE' ? prz(r) : ''}</section>`; }
+  const n = c.nast; if (!n) return `<section class="hero"><p class="g" style="font-size:24px">Brak zaplanowanych zmian</p><p class="s">Dodaj grafik na kolejny miesiąc.</p><div class="rz"><button class="kn" data-a="grafik">Dodaj grafik</button></div></section>`;
+  const za = S.diffD(n.date, c.dzis), g = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), po = za < 0 || (za === 0 && n.do && n.do > n.od && g >= n.do);
+  return `<section class="hero"><p class="s">${po ? 'Czeka na potwierdzenie' : 'Najbliższa zmiana'} · ${za === 0 ? 'dziś' : za === 1 ? 'jutro' : za > 0 ? 'za ' + za + ' dni' : dl(n.date)}</p><p class="g">${g0(n.od)} – ${g0(n.do)}</p><p>${dt(n.date)}, ${dl(n.date)} · ${n.pora}${n.uw ? ' · ' + uwg(n.uw) : ''}</p>
+    <div class="li"><span class="s">Płatne<b>${hh(n.platne || 0)}</b></span><span class="s">Brutto<b>${zl(n.brutto)}</b></span><span class="s">Netto ≈<b>${zl(n.netto)}</b></span></div>${prz(n)}</section>`;
+}
+// odświeżanie postępu zmiany bez przerysowywania ekranu
+function tyk() {
+  if (document.hidden || U.t !== 'start' || !$('#hero')) return;
+  if (dzis() !== ost) { if (!form) { ost = dzis(); rys(); } return; }
+  const L = S.trwa(C, new Date()), x = $('#lvP');
+  if (L && x && zywa === L.r.id) { const p = Math.floor(L.cz * 100); x.style.width = L.cz * 100 + '%'; x.parentNode.setAttribute('aria-valuenow', p); $('#lvM').textContent = gm(L.min); $('#lvZ').textContent = gm(L.zost); $('#lvC').textContent = p + '%'; }
+  else { maska = true; const h = eHero(); maska = false; if ($('#hero').innerHTML !== h) $('#hero').innerHTML = h; }
+}
 function eStart() {
   if (pusty()) return ePowitanie();
-  const c = C, m = c.by[c.mies], n = c.nast, pm = c.by[S.addM(c.mies, -1)], rok = c.dzis.slice(0, 4); let o = '';
-  const za = n ? S.diffD(n.date, c.dzis) : 0, dd = S.diffD(c.dyspo, c.dzis);
+  const c = C, m = c.by[c.mies], pm = c.by[S.addM(c.mies, -1)], rok = c.dzis.slice(0, 4); let o = '';
+  const dd = S.diffD(c.dyspo, c.dzis);
   o += nagl('Zarobki', `${st.p.firma ? esc(st.p.firma) + ' · ' : ''}${dt(c.dzis)}, ${dlr(c.dzis)}`, `<button class="oko" data-a="ukryj" aria-label="${st.ukryj ? 'Pokaż kwoty' : 'Ukryj kwoty'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>${st.ukryj ? '<path d="M4 4l16 16"/>' : ''}</svg></button>`);
   if (c.zalegle.length) o += `<button class="al" data-a="dopotw"><span>Do potwierdzenia: ${c.zalegle.length} ${odm(c.zalegle.length, 'zmiana', 'zmiany', 'zmian')}</span><b>Pokaż</b></button>`;
   if (dd <= 3) o += `<div class="al"><span>Dyspozycyjność</span><b>${dd === 0 ? 'dziś deadline' : dd === 1 ? 'został 1 dzień' : 'zostały ' + dd + ' dni'}</b></div>`;
   if (c.ost.length) o += `<button class="al" data-a="ostrz"><span>Ostrzeżenia w danych: ${c.ost.length}</span><b>Sprawdź</b></button>`;
   if (c.u.pula == null) o += `<button class="al" data-a="pula" data-v="${rok}"><span>Brak puli urlopu na ${rok}</span><b>Wpisz</b></button>`;
   if (!st.kopia || st.zm >= 15 || (st.zm && S.diffD(c.dzis, st.kopia) > 30)) o += `<button class="al" data-a="kopia"><span>${st.kopia ? 'Dawno nie było kopii zapasowej' : 'Nie masz jeszcze kopii zapasowej'}</span><b>Zrób teraz</b></button>`;
-  o += n ? `<section class="hero"><p class="s">${n.date < c.dzis ? 'Czeka na potwierdzenie' : 'Najbliższa zmiana'} · ${za === 0 ? 'dziś' : za === 1 ? 'jutro' : za > 0 ? 'za ' + za + ' dni' : dl(n.date)}</p><p class="g">${g0(n.od)} – ${g0(n.do)}</p><p>${dt(n.date)}, ${dl(n.date)} · ${n.pora}${n.uw ? ' · ' + uwg(n.uw) : ''}</p>
-    <div class="li"><span class="s">Płatne<b>${hh(n.platne || 0)}</b></span><span class="s">Brutto<b>${zl(n.brutto)}</b></span><span class="s">Netto ≈<b>${zl(n.netto)}</b></span></div>
-    <div class="rz"><button class="kn" data-a="tak" data-v="${esc(n.id)}">✓ Przepracowana</button><button class="kn d" data-a="inne" data-v="${esc(n.id)}">Inne godziny</button></div></section>`
-    : `<section class="hero"><p class="g" style="font-size:24px">Brak zaplanowanych zmian</p><p class="s">Dodaj grafik na kolejny miesiąc.</p><div class="rz"><button class="kn" data-a="grafik">Dodaj grafik</button></div></section>`;
+  o += `<div id="hero">${eHero()}</div>`;
   const pz = pm && pm.przelew != null;
   o += `<section class="ka" style="margin-top:12px"><p class="s">${mies(c.mies)} · zarobione netto</p><p class="duze">${zl(m.netto)}</p><div class="pas"><i style="width:${m.calk ? Math.min(100, m.netto / m.calk * 100) : 0}%"></i></div>
     <p class="s">Z zaplanowanymi <b>${zl(m.calk)}</b> · zmiany ${m.odb} + ${m.zapl} · ${h1(m.godz + m.godzZ)}</p></section>
@@ -131,9 +152,15 @@ function eStart() {
     <section class="ka"><p class="s">Dyspozycyjność</p><p class="sr">${dl(c.dyspo)}</p><p class="s">${dd ? 'za ' + dd + ' ' + odm(dd, 'dzień', 'dni', 'dni') : 'dziś'}</p></section></div>`;
   o += '<h2>Kalendarz</h2>' + kalendarz() + '<h2>Miesiąc po miesiącu</h2>' + tabMies(); return o;
 }
+const PORY = [['Ranek', 'ranek', 'ranki', 'ranków'], ['Międzyzmiana', 'międzyzmiana', 'międzyzmiany', 'międzyzmian'], ['Zamek', 'zamek', 'zamki', 'zamków']];
+const ilePor = w => PORY.map(([k]) => w.filter(r => r.pora === k && r.do).length);
+function tabPory() {
+  const l = C.M.map(x => [x.m, ilePor(x.rows)]).filter(x => S.sum(x[1])).reverse(), sm = [0, 1, 2].map(i => S.sum(l, x => x[1][i]));
+  return `<section class="ka"><table class="tb"><thead><tr><th>Miesiąc</th><th>Ranki</th><th>Międzyzm.</th><th>Zamki</th></tr></thead><tbody>${l.map(([m, n]) => `<tr><td class="b">${mies(m, 1)}</td>${n.map(x => `<td>${x || '–'}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Razem</td>${sm.map(x => `<td>${x}</td>`).join('')}</tr></tfoot></table><p class="s" style="margin-top:10px">Razem z zaplanowanymi. Ranek zaczyna się przed ${g0(st.p.granicaRano)}, zamek kończy się od ${g0(st.p.granicaZamek)} (w niedzielę od ${g0(st.p.granicaZamekNd)}), reszta to międzyzmiany.</p></section>`;
+}
 function kalendarz() {
   const m = U.km || C.mies, d1 = m + '-01', x = C.by[m], map = {}; C.rows.forEach(r => { if (r.m === m) map[r.date] = r; });
-  let o = `<section class="ka"><div class="nag"><button class="st" data-a="km" data-v="-1" aria-label="Poprzedni miesiąc">‹</button><button data-a="km" data-v="0"><b>${mies(m)}</b><br><span class="s">${x ? `${x.odb + x.zapl} ${odm(x.odb + x.zapl, 'zmiana', 'zmiany', 'zmian')} · ≈ ${zl(x.calk, 0)}` : 'brak wpisów'}</span></button><button class="st" data-a="km" data-v="1" aria-label="Następny miesiąc">›</button></div><div class="kal">${D3.map(d => `<small>${d}</small>`).join('')}${'<span></span>'.repeat(S.wd(d1))}`;
+  let o = `<section class="ka"><div class="nag"><button class="st" data-a="km" data-v="-1" aria-label="Poprzedni miesiąc">‹</button><button data-a="km" data-v="0"><b>${mies(m)}</b><br><span class="s">${x ? `${x.odb + x.zapl} ${odm(x.odb + x.zapl, 'zmiana', 'zmiany', 'zmian')} · ≈ ${zl(x.calk, 0)}` : 'brak wpisów'}</span></button><button class="st" data-a="km" data-v="1" aria-label="Następny miesiąc">›</button></div>${x && S.sum(ilePor(x.rows)) ? `<div class="pory">${ilePor(x.rows).map((n, i) => `<span><b>${n}</b> ${odm(n, ...PORY[i].slice(1))}</span>`).join('')}</div>` : ''}<div class="kal">${D3.map(d => `<small>${d}</small>`).join('')}${'<span></span>'.repeat(S.wd(d1))}`;
   for (let i = 1; i <= S.dim(m); i++) { const d = m + '-' + String(i).padStart(2, '0'), r = map[d];
     o += `<button class="dz ${r ? kl(r, C.dzis) : S.swieto(d) || (S.wd(d) === 6 && !S.niedzieleHandlowe(+m.slice(0, 4)).includes(d)) ? 'sw' : ''} ${d === C.dzis ? 'dzis' : ''}" data-a="dzien" data-v="${d}" aria-label="${dl(d)}${r ? ', ' + ST[r.status] : ''}">${i}${r ? `<em>${S.jestUrlop(r.status) ? 'urlop' : r.status === 'L4' ? 'L4' : g0(r.od)}</em>` : ''}</button>`; }
   return o + `</div><div class="leg">${[['TAK', 'Odbyta'], ['NIE', 'Zaplanowana'], ['PO', 'Do potwierdzenia'], ['URLOP', 'Urlop'], ['L4', 'L4']].map(([k, l]) => `<span><i class="pk ${k}"></i>${l}</span>`).join('')}</div></section>`;
@@ -162,7 +189,7 @@ function grSuma() {
   return { n: r.length, t: `${r.length} ${odm(r.length, 'dzień', 'dni', 'dni')} · ${h1(S.sum(r, x => x.platne))} · ≈ ${zl(S.sum(r, x => x.netto))} netto` };
 }
 const grOK = x => x && (x.url > 0 || (x.od && x.do && x.od !== x.do));
-function dodajGr(s, m) { const d = s.draft[m] || {}; for (const k in d) { const x = d[k]; if (!grOK(x) || s.shifts.some(y => y.date === k)) continue; s.shifts.push(x.url > 0 ? { id: nid(), date: k, od: null, do: null, dod: 0, status: 'URLOP', uw: 'Urlop wypoczynkowy', url: x.url } : { id: nid(), date: k, od: x.od, do: x.do, dod: 0, status: 'NIE', uw: '', url: 0 }); } delete s.draft[m]; }
+function dodajGr(s, m) { const d = s.draft[m] || {}; for (const k in d) { const x = d[k]; if (!grOK(x) || s.shifts.some(y => y.date === k)) continue; s.shifts.push(x.url > 0 ? { id: nid(), date: k, od: null, do: null, dod: 0, status: 'URLOP', uw: 'Urlop wypoczynkowy', url: x.url, prz: null } : { id: nid(), date: k, od: x.od, do: x.do, dod: 0, status: 'NIE', uw: '', url: 0, prz: null }); } delete s.draft[m]; }
 function eGrafik() {
   const m = U.gm = U.gm || S.addM(C.mies, 1), d = st.draft[m] || {}, w = wzory();
   let o = nagl('Grafik', 'Puste dni = wolne', '<button class="zam" data-a="grzam">Zamknij</button>') + `<div class="nag"><button class="st" data-a="gm" data-v="-1" aria-label="Poprzedni miesiąc">‹</button><b>${mies(m)}</b><button class="st" data-a="gm" data-v="1" aria-label="Następny miesiąc">›</button></div>`;
@@ -192,7 +219,7 @@ function eStat() {
   const slup = (l, m) => l.map(x => `<div class="po"><span>${x.k}</span><div style="width:${x.h / m * 100}%"></div><span class="r">${h1(x.h)}</span></div>`).join('');
   o += '<h2>Dni tygodnia</h2><section class="ka">' + slup(s.dni, md) + '</section><h2>Pora zmiany</h2><section class="ka">' + slup(s.pory, mp) + poz('Średnio zmian w tygodniu', nf(s.zmTyg, 1)) + poz('Suma dodatków i premii', zl(s.dod)) + poz('Wynagrodzenie za urlop (brutto)', zl(s.urlBr)) + poz('Współczynnik netto', nf(C.wspNetto, 3)) + '</section>';
   const mc = i => S.MC[i - 1].toLowerCase();
-  o += '<h2>Semestr i wakacje</h2><div class="dwa" style="margin:0">' + k('Semestr', h1(s.sem.h) + ' / tydz.', zl(s.sem.n) + ' netto') + k('Wakacje', h1(s.wak.h) + ' / tydz.', zl(s.wak.n) + ' netto') + `</div><p class="s" style="margin-top:8px">Wakacje: ${mc(st.p.wakOd)} – ${mc(st.p.wakDo)}.</p>`;
+  o += '<h2>Ranki, międzyzmiany i zamki</h2>' + tabPory() + '<h2>Semestr i wakacje</h2><div class="dwa" style="margin:0">' + k('Semestr', h1(s.sem.h) + ' / tydz.', zl(s.sem.n) + ' netto') + k('Wakacje', h1(s.wak.h) + ' / tydz.', zl(s.wak.n) + ' netto') + `</div><p class="s" style="margin-top:8px">Wakacje: ${mc(st.p.wakOd)} – ${mc(st.p.wakDo)}.</p>`;
   o += '<h2>Zarobki wg roku</h2>' + s.lata.map(x => `<section class="ka"><h3>${x.y}</h3>${poz('Zarobione netto', zl(x.netto))}${poz('Z zaplanowanymi', zl(x.calk))}${poz('Brutto', zl(x.brutto))}${poz('Zmiany · godziny', x.zm + ' · ' + h1(x.h))}${poz('Urlop', h1(x.url))}${poz('Średnio na miesiąc', zl(x.sr))}</section>`).join('');
   o += '<h2>Opłacalność wg długości</h2><section class="ka"><table class="tb"><thead><tr><th>Długość</th><th>Zmiany</th><th>Netto</th><th>zł/h</th><th>Płatne</th></tr></thead><tbody>' + s.dl.filter(x => x.zm).map(x => `<tr><td class="b">${x.k}</td><td>${x.zm}</td><td>${kw(x.n, 0)}</td><td>${kw(x.zlh)}</td><td>${pr(x.pl)}</td></tr>`).join('') + '</tbody></table><p class="s" style="margin-top:10px">zł/h liczone za cały czas w pracy, razem z przerwą.</p></section>';
   const lm = U.lm || C.mies, L = S.lupa(C, lm), kol = ['--a', '--p', '--url', '--l4'], sn = Math.max(1e-9, S.sum(L.l, x => x.n)), opc = C.M.map(x => x.m).reverse();
@@ -215,7 +242,7 @@ async function udost(nazwa, typ, t) {
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nazwa; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); return true;
 }
-const WER = 5;
+const WER = 6;
 function wczytajPlik() { const i = $('#plik'); i.value = ''; i.click(); }
 function info(t, op, b) { const d = $('#pytanie'); d.onclick = d.onclose = null; d.innerHTML = `<form><div class="nag"><b>${esc(t)}</b></div><p>${esc(op)}</p>${b ? '<div class="rz"><button type="button" class="kn" id="infoOk">OK</button></div>' : ''}</form>`; if (!d.open) d.showModal(); d.tabIndex = -1; d.focus(); if (b) $('#infoOk').onclick = () => d.close(); }
 async function plikWybrany(f) {
@@ -275,7 +302,8 @@ function rys(gora) {
   n.style.setProperty('--i', ZAK.findIndex(z => z[0] === U.t));
   if (gora) scrollTo(0, 0);
 }
-let ost = dzis(); document.addEventListener('visibilitychange', () => { if (!document.hidden && dzis() !== ost && !form) { ost = dzis(); rys(); } });
+let ost = dzis(); document.addEventListener('visibilitychange', () => { if (!document.hidden && dzis() !== ost && !form) { ost = dzis(); rys(); } else tyk(); });
+setInterval(tyk, 15000);
 wczytaj(); rys();
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!form && !$('#pytanie').open) location.reload(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

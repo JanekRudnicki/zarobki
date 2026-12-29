@@ -76,7 +76,7 @@ function licz(st, dzis) {
   const rows = src.map(s => {
     const r = { ...s, m: ym(s.date), wd: wd(s.date) }, url = jestUrlop(s.status), a = min(s.od), b = min(s.do);
     r.godz = a == null || b == null ? null : rnd(((b - a + 1440) % 1440) / 60);
-    r.przerwa = r.godz == null ? 0 : r.godz > p.progPrzerwy ? p.dlPrzerwy : 0;
+    r.przerwa = r.godz == null ? 0 : s.prz != null ? Math.min(s.prz / 60, r.godz) : r.godz > p.progPrzerwy ? p.dlPrzerwy : 0; // prz = własna przerwa (min)
     r.platne = s.status === 'L4' ? null : url ? (s.url || null) : r.godz == null ? null : r.godz - r.przerwa;
     r.stawka = stawka(s.date);
     r.brutto = s.status === 'L4' || r.platne == null ? 0 : rnd(r.platne * r.stawka) + (s.dod || 0);
@@ -194,6 +194,16 @@ function staty(c) {
   return S;
 }
 
+// zmiana trwająca w chwili t (Date, czas lokalny); obsługuje też zmiany przez północ
+function trwa(c, t) {
+  const kiedy = (d, g) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), +g.slice(0, 2), +g.slice(3, 5));
+  for (const r of c.rows) {
+    if (!r.od || !r.do || r.od === r.do || (r.status !== 'TAK' && r.status !== 'NIE') || Math.abs(diffD(r.date, c.dzis)) > 1) continue;
+    const a = kiedy(r.date, r.od), b = kiedy(r.do < r.od ? addD(r.date, 1) : r.date, r.do);
+    if (t >= a && t < b) { const min = Math.floor((t - a) / 6e4), raz = Math.round((b - a) / 6e4); return { r, min, zost: raz - min, cz: (t - a) / (b - a) }; }
+  }
+  return null;
+}
 function lupa(c, m) {
   const x = c.by[m] || { rows: [], calk: 0, br: 0, przelew: null, kontrola: '' };
   const f = (k, t, h) => { const w = x.rows.filter(t); return { k, dni: w.length, h: sum(w, h || (r => r.platne)), br: sum(w, r => r.brutto), n: sum(w, r => r.netto) }; };
@@ -227,5 +237,5 @@ function ics(c, teraz) {
   }
   l.push('END:VCALENDAR'); return { n: z.length, t: l.join('\r\n') + '\r\n' };
 }
-g.Silnik = { DNI, MC, MCD, rnd, sum, addD, diffD, wd, mon, ym, addM, dim, eom, swieta, swieto, niedzieleHandlowe, dniRobocze, domyslne, jestUrlop, licz, staty, lupa, kalkZmiana, kalkUrlop, kalkCel, etat, ics };
+g.Silnik = { DNI, MC, MCD, rnd, sum, addD, diffD, wd, mon, ym, addM, dim, eom, swieta, swieto, niedzieleHandlowe, dniRobocze, domyslne, jestUrlop, licz, trwa, staty, lupa, kalkZmiana, kalkUrlop, kalkCel, etat, ics };
 })(typeof window === 'undefined' ? globalThis : window);
