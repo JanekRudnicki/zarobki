@@ -210,7 +210,11 @@ button,nav,.kd,h1,h2{-webkit-user-select:none;user-select:none;-webkit-touch-cal
 /* grafik: dzień, od, do */
 .gr{grid-template-columns:54px 1fr 1fr}.gr .jest{grid-column:2/4}.gd{line-height:1.1}.gd small{display:block;font-weight:400;color:var(--t2);font-size:12px}.gr.sw .gd{color:#DC2626}
 @media(prefers-color-scheme:dark){.gr.sw .gd{color:#FF8080}}
-/* kafelki z treścią */
-.kaf button{padding:16px}.kg{display:flex;flex-direction:column;gap:10px;font-size:18px}.kw{display:block}.kw b{display:block;font-size:25px;letter-spacing:-.02em;line-height:1.15;color:var(--at)}.kw small{font-size:13px;font-weight:500;color:var(--t2)}
-.kaf svg{width:46px;height:46px;padding:10px;border-radius:14px}
-@media(max-width:350px){.kaf button{padding:13px}.kg{gap:6px;font-size:16px}.kaf svg{width:38px;height:38px;padding:8px}.kw b{font-size:20px}}
+/* kafelki: niskie prostokąty */
+.kaf{gap:12px}.kaf button{aspect-ratio:auto;height:112px;padding:15px 16px;border-radius:24px;position:relative;font-size:17px}
+.kaf svg{width:42px;height:42px;padding:9px;border-radius:13px}.kaf b{font-weight:650}
+.kaf small{position:absolute;top:18px;right:18px;font-size:14px;font-weight:600;color:var(--t2)}
+/* zmiany: jeden przycisk dodawania */
+header .dod{height:44px;padding:0 19px;border-radius:999px;background:var(--a);color:#fff;font-weight:650;box-shadow:0 2px 0 var(--ac),var(--cz);flex:none;margin:-5px 0}
+header .dod:active{transform:translateY(2px);box-shadow:none}
+.sg button{white-space:nowrap}
