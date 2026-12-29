@@ -236,10 +236,16 @@ function eStat() {
   return o;
 }
 const mt = (a, t, k = '') => `<button class="w mt ${k}" data-a="${a}"><span class="m b">${t}</span><span class="s">›</span></button>`;
+const KAT = {
+  kalk: ['Kalkulatory', '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>', [['kurl', 'Urlop'], ['ketat', 'Etat i ponadwymiar']]],
+  dane: ['Dane', '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', [['kopiaM', 'Kopia zapasowa'], ['import', 'Importuj plik'], ['icsM', 'Eksport do kalendarza'], ['csvM', 'Eksport do Excela'], ['ostrz', 'Kontrola danych']]],
+  ust: ['Ustawienia', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', [['ustawki', 'Stawki godzinowe'], ['uskl', 'Składki i podatek'], ['unetto', 'Sposób liczenia netto'], ['upula', 'Pula urlopu'], ['upraca', 'Praca i przerwy'], ['uinne', 'Wypłata, L4, kalendarz']]],
+  app: ['Aplikacja', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>', [['oapp', 'O aplikacji'], ['wyczysc', 'Usuń wszystkie dane', 'x']]]
+};
 function eWiecej() {
-  return nagl('Więcej') + '<h2 style="margin-top:0">Kalkulatory</h2><div class="lista">' + mt('kurl', 'Urlop') + mt('ketat', 'Etat i ponadwymiar') + '</div><h2>Dane</h2><div class="lista">' +
-    mt('kopiaM', 'Kopia zapasowa') + mt('import', 'Importuj plik') + mt('icsM', 'Eksport do kalendarza') + mt('csvM', 'Eksport do Excela') + mt('ostrz', 'Kontrola danych') + '</div><h2>Ustawienia</h2><div class="lista">' +
-    mt('ustawki', 'Stawki godzinowe') + mt('uskl', 'Składki i podatek') + mt('unetto', 'Sposób liczenia netto') + mt('upula', 'Pula urlopu') + mt('upraca', 'Praca i przerwy') + mt('uinne', 'Wypłata, L4, kalendarz') + '</div><h2>Aplikacja</h2><div class="lista">' + mt('oapp', 'O aplikacji') + mt('wyczysc', 'Usuń wszystkie dane', 'x') + '</div>';
+  const k = KAT[U.pod];
+  if (k) return nagl(k[0], '', '<button class="zam" data-a="kat" data-v="">Wróć</button>') + '<div class="lista">' + k[2].map(x => mt(...x)).join('') + '</div>';
+  return nagl('Więcej') + '<div class="kaf">' + Object.entries(KAT).map(([v, [t, i]]) => `<button data-a="kat" data-v="${v}"><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg><span>${t}</span></button>`).join('') + '</div>';
 }
 function fUst(t, pola, op, spr) { arkusz({ t, op, pola: pola.map(f => ({ ...f, v: f.pc ? st.p[f.k] * 100 : st.p[f.k] === true ? '1' : st.p[f.k] === false ? '' : st.p[f.k] })), ok: w => { for (const f of pola) if (f.t === 'num' && !f.op && !(w[f.k] >= 0)) return `Popraw pole „${f.l}”.`; const b = spr && spr(w); if (b) return b; zmien(s => pola.forEach(f => { s.p[f.k] = f.pc ? S.rnd(w[f.k] / 100, 6) : typeof st.p[f.k] === 'boolean' ? w[f.k] === '1' : f.lb ? +w[f.k] : w[f.k]; }), 'Zapisano ustawienia'); } }); }
 
@@ -255,7 +261,7 @@ async function udost(nazwa, typ, t) {
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nazwa; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); return true;
 }
-const WER = 7;
+const WER = 8;
 function wczytajPlik() { const i = $('#plik'); i.value = ''; i.click(); }
 function info(t, op, b) { const d = $('#pytanie'); d.onclick = d.onclose = null; d.innerHTML = `<form><div class="nag"><b>${esc(t)}</b></div><p>${esc(op)}</p>${b ? '<div class="rz"><button type="button" class="kn" id="infoOk">OK</button></div>' : ''}</form>`; if (!d.open) d.showModal(); d.tabIndex = -1; d.focus(); if (b) $('#infoOk').onclick = () => d.close(); }
 async function plikWybrany(f) {
@@ -283,7 +289,7 @@ const A = {
   kopia: async () => { const k = st.kopia, z = st.zm; st.kopia = C.dzis; st.zm = 0; if (await udost(`zarobki-kopia-${C.dzis}.json`, 'application/json', JSON.stringify(st))) { zapisz(); rys(); toast('Kopia gotowa'); } else { st.kopia = k; st.zm = z; } },
   csv: () => { if (!C.rows.length) return toast('Nie ma jeszcze wpisów do eksportu.'); const n = x => x == null || x === '' ? '' : String(S.rnd(x, 2)).replace('.', ','), t = x => { x = String(x || ''); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
     udost(`zarobki-zmiany-${C.dzis}.csv`, 'text/csv', '\ufeff' + [['Data', 'Dzień', 'Od', 'Do', 'Godziny', 'Przerwa', 'Płatne h', 'Stawka', 'Dodatki', 'Brutto', 'Netto', 'Status', 'Uwagi']].concat(C.rows.map(r => [r.date, S.DNI[r.wd], r.od || '', r.do || '', n(r.godz), n(r.przerwa), n(r.platne), n(r.stawka), n(r.dod), n(r.brutto), n(r.netto), ST[r.status], t(r.uw)])).map(r => r.join(';')).join('\r\n')); },
-  ics: () => { const x = S.ics(C, new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'); x.n ? udost('grafik-zmiany.ics', 'text/calendar', x.t) : toast('Brak zaplanowanych zmian od dziś.'); }, import: wczytajPlik,
+  ics: () => { const x = S.ics(C, new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'); x.n ? udost('grafik-zmiany.ics', 'text/calendar', x.t) : toast('Brak zaplanowanych zmian od dziś.'); }, kat: v => { U.pod = v || null; rys(1); }, import: wczytajPlik,
   kopiaM: () => arkusz({ t: 'Kopia zapasowa', b: 'Zapisz kopię', op: `${st.kopia ? 'Ostatnia kopia: ' + dlr(st.kopia) + '.' : 'Nie masz jeszcze żadnej kopii.'}<br>Wybierz „Zachowaj w Plikach” → iCloud Drive. Plik zawiera wszystkie dane i odtworzysz je przez „Importuj plik”.`, pola: [], ok: () => { zamknij(); A.kopia(); } }),
   icsM: () => { const n = C.nie.filter(r => r.date >= C.dzis).length; arkusz({ t: 'Eksport do kalendarza', b: 'Eksportuj', op: `${n} ${odm(n, 'zaplanowana zmiana', 'zaplanowane zmiany', 'zaplanowanych zmian')} od dziś, z przypomnieniem godzinę wcześniej (plik .ics).`, pola: [], ok: () => { zamknij(); A.ics(); } }); },
   csvM: () => arkusz({ t: 'Eksport do Excela', b: 'Eksportuj', op: 'Wszystkie zmiany w jednej tabeli (plik .csv).', pola: [], ok: () => { zamknij(); A.csv(); } }),
