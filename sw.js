@@ -1,6 +1,6 @@
 // Tryb offline. Po każdej zmianie plików aplikacji podnieś numer wersji.
-const W = 'zarobki-10';
-const PLIKI = ['./','index.html','style.css','engine.js','xlsx.js','app.js','manifest.webmanifest','ikona-180.png','ikona-192.png','ikona-512.png'];
+const W = 'zarobki-11';
+const PLIKI = ['./','index.html','style.css','engine.js','xlsx.js','app.js','manifest.webmanifest','ikona-zegar-180.png','ikona-zegar-192.png','ikona-zegar-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(W).then(c => c.addAll(PLIKI.map(p => new Request(p, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('zarobki-') && x !== W).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
