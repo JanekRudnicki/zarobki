@@ -210,17 +210,7 @@ function lupa(c, m) {
   const l = [f('Odbyte zmiany', r => r.status === 'TAK'), f('Zaplanowane', r => r.status === 'NIE'), f('Urlop', r => jestUrlop(r.status)), f('L4 – chorobowe', r => r.status === 'L4', () => 0)];
   return { x, l, inne: x.calk - sum(l, y => y.n), h: sum(l, y => y.h) };
 }
-function kalkZmiana(c, od, doo) {
-  const a = min(od), b = min(doo); if (a == null || b == null) return null;
-  const g = rnd(((b - a + 1440) % 1440) / 60), pr = g > c.p.progPrzerwy ? c.p.dlPrzerwy : 0, pl = g - pr, br = rnd(pl * c.stawkaDzis), n = rnd(br * c.wspNetto);
-  return { g, pr, pl, br, n, nh: g ? n / g : 0 };
-}
 function kalkUrlop(c, dni) { const h = dni * c.u.dzien, br = rnd(h * c.u.stawka); return { dni, h, br, n: rnd(br * c.wspNetto), zost: c.u.zostalo - h }; }
-function kalkCel(c, kw) {
-  const t = c.tak, n = t.length; if (!n) return null;
-  const pl = sum(t, r => r.platne) / n, ob = sum(t, r => r.godz) / n, za = rnd(rnd(pl * c.stawkaDzis) * c.wspNetto);
-  if (!(kw > 0) || !za) return null; const z = Math.ceil(kw / za - 1e-9); return { z, h: z * ob, ob, za };
-}
 function etat(c, m) {
   const d1 = m + '-01', e = eom(m), sob = swieta(+m.slice(0, 4)).filter(d => ym(d) === m && wd(d) === 5).length;
   const dni = dniRobocze(d1, e) - sob, x = c.by[m] || { rows: [], godz: 0, godzZ: 0 }, norma = dni * c.u.dzien, url = sum(x.rows, r => jestUrlop(r.status) && r.url);
@@ -237,5 +227,5 @@ function ics(c, teraz) {
   }
   l.push('END:VCALENDAR'); return { n: z.length, t: l.join('\r\n') + '\r\n' };
 }
-g.Silnik = { DNI, MC, MCD, rnd, sum, addD, diffD, wd, mon, ym, addM, dim, eom, swieta, swieto, niedzieleHandlowe, dniRobocze, domyslne, jestUrlop, licz, trwa, staty, lupa, kalkZmiana, kalkUrlop, kalkCel, etat, ics };
+g.Silnik = { DNI, MC, MCD, rnd, sum, addD, diffD, wd, mon, ym, addM, dim, eom, swieta, swieto, niedzieleHandlowe, dniRobocze, domyslne, jestUrlop, licz, trwa, staty, lupa, kalkUrlop, etat, ics };
 })(typeof window === 'undefined' ? globalThis : window);
