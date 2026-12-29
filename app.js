@@ -26,7 +26,7 @@ function sprawdz(o) {
   w.draft = o.draft && typeof o.draft === 'object' ? o.draft : {}; w.kopia = D.test(o.kopia) ? o.kopia : null; w.zm = n(o.zm);
   return w;
 }
-let st, C, popr = null, U = { t: 'start', f: 'plan', km: null, lm: null, gm: null, br: null, pod: null };
+let st, C, popr = null, U = { t: 'start', f: 'plan', km: null, lm: null, gm: null, pod: null };
 function wczytaj() { try { const s = localStorage.getItem(KL); st = s ? sprawdz(JSON.parse(s)) : S.domyslne(); } catch (e) { localStorage.setItem(KL + '-uszkodzone', localStorage.getItem(KL) || ''); st = S.domyslne(); } }
 function zapisz() { try { localStorage.setItem(KL, JSON.stringify(st)); return true; } catch (e) { toast('Nie udało się zapisać danych. Zrób kopię zapasową.'); return false; } }
 function zmien(f, t) { popr = JSON.stringify(st); f(st); st.zm = (st.zm || 0) + 1; const ok = zapisz(); rys(); if (t && ok) { const x = typeof t === 'function' ? t() : t; toast(x, true); } }
@@ -191,29 +191,31 @@ function eZmiany() {
   for (const r of l) { if (r.m !== m) { o += `${m ? '</div>' : ''}<h2 style="display:flex;justify-content:space-between;align-items:baseline">${mies(r.m)}<span class="s">≈ ${zl(S.sum(l.filter(x => x.m === r.m), x => x.netto))}</span></h2><div class="lista">`; m = r.m; } o += wiersz(r); }
   return o + '</div><p class="s" style="margin-top:12px">Netto pojedynczych dni jest przybliżone. Dokładna suma miesiąca, z odzieżą i podatkiem, jest na ekranie Start.</p>';
 }
-const wzory = () => { const k = {}; C.rows.slice(-60).forEach(r => { if (r.od && r.do) { const x = r.od + '|' + r.do; k[x] = (k[x] || 0) + 1; } }); return Object.entries(k).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]); };
 function grSuma() {
-  const m = U.gm, d = st.draft[m] || {}, ile = Object.keys(d).filter(k => grOK(d[k])); if (!ile.length) return { n: 0, t: 'Wpisz godziny przy dniach pracy albo godziny urlopu.' };
+  const m = U.gm, d = st.draft[m] || {}, ile = Object.keys(d).filter(k => grOK(d[k])); if (!ile.length) return { n: 0, t: 'Wpisz godziny przy dniach pracy.' };
   const q = symul(s => dodajGr(s, m)), r = q.rows.filter(x => ile.includes(x.date) && !C.rows.some(y => y.date === x.date));
   return { n: r.length, t: `${r.length} ${odm(r.length, 'dzień', 'dni', 'dni')} · ${h1(S.sum(r, x => x.platne))} · ≈ ${zl(S.sum(r, x => x.netto))} netto` };
 }
-const grOK = x => x && (x.url > 0 || (x.od && x.do && x.od !== x.do));
-function dodajGr(s, m) { const d = s.draft[m] || {}; for (const k in d) { const x = d[k]; if (!grOK(x) || s.shifts.some(y => y.date === k)) continue; s.shifts.push(x.url > 0 ? { id: nid(), date: k, od: null, do: null, dod: 0, status: 'URLOP', uw: 'Urlop wypoczynkowy', url: x.url, prz: null } : { id: nid(), date: k, od: x.od, do: x.do, dod: 0, status: 'NIE', uw: '', url: 0, prz: null }); } delete s.draft[m]; }
+const grOK = x => x && x.od && x.do && x.od !== x.do;
+function dodajGr(s, m) { const d = s.draft[m] || {}; for (const k in d) { const x = d[k]; if (!grOK(x) || s.shifts.some(y => y.date === k)) continue; s.shifts.push({ id: nid(), date: k, od: x.od, do: x.do, dod: 0, status: 'NIE', uw: '', url: 0, prz: null }); } delete s.draft[m]; }
 function eGrafik() {
-  const m = U.gm = U.gm || S.addM(C.mies, 1), d = st.draft[m] || {}, w = wzory();
+  const m = U.gm = U.gm || S.addM(C.mies, 1), d = st.draft[m] || {};
   let o = nagl('Grafik', 'Puste dni = wolne', '<button class="zam" data-a="grzam">Zamknij</button>') + `<div class="nag"><button class="st" data-a="gm" data-v="-1" aria-label="Poprzedni miesiąc">‹</button><b>${mies(m)}</b><button class="st" data-a="gm" data-v="1" aria-label="Następny miesiąc">›</button></div>`;
-  if (w.length) o += `<p class="s" style="margin-bottom:8px">Wybierz godziny i dotykaj dni po lewej, żeby je wypełnić:</p><div class="rz z wz" style="margin:0 0 12px;gap:8px">${w.map(x => `<button class="ch ${U.br === x ? 'on' : ''}" data-a="wzor" data-v="${x}">${x.split('|').map(g0).join('–')}</button>`).join('')}</div>`;
-  o += '<div class="lista"><div class="gr s"><span>Dzień</span><span style="text-align:center">Od</span><span style="text-align:center">Do</span><span style="text-align:center">Urlop h</span></div>';
+  o += '<div class="lista"><div class="gr s"><span>Dzień</span><span style="text-align:center">Od</span><span style="text-align:center">Do</span></div>';
   for (let i = 1; i <= S.dim(m); i++) { const k = m + '-' + String(i).padStart(2, '0'), r = C.rows.find(x => x.date === k), x = d[k] || {}, sw = S.swieto(k) || (S.wd(k) === 6 && !S.niedzieleHandlowe(+m.slice(0, 4)).includes(k));
-    o += `<div class="gr ${sw ? 'sw' : ''}"><button data-a="grdz" data-v="${k}">${i}<small>${D3[S.wd(k)]}</small></button>${r ? `<span class="jest"><i class="pk ${kl(r, C.dzis)}"></i> ${r.od ? g0(r.od) + '–' + g0(r.do) + ' · ' : ''}${ST[r.status].toLowerCase()}</span>` : `<input type="time" aria-label="Od, ${dl(k)}" data-g="${k}" data-k="od" value="${esc(x.od)}"><input type="time" aria-label="Do, ${dl(k)}" data-g="${k}" data-k="do" value="${esc(x.do)}"><input inputmode="decimal" aria-label="Urlop, ${dl(k)}" data-g="${k}" data-k="url" value="${x.url ? wej(x.url) : ''}">`}</div>`; }
+    o += `<div class="gr ${sw ? 'sw' : ''}"><b class="gd">${i}<small>${D3[S.wd(k)]}</small></b>${r ? `<span class="jest"><i class="pk ${kl(r, C.dzis)}"></i> ${r.od ? g0(r.od) + '–' + g0(r.do) + ' · ' : ''}${ST[r.status].toLowerCase()}</span>` : `<input type="time" aria-label="Od, ${dl(k)}" data-g="${k}" data-k="od" value="${esc(x.od)}"><input type="time" aria-label="Do, ${dl(k)}" data-g="${k}" data-k="do" value="${esc(x.do)}">`}</div>`; }
   const q = grSuma(); return o + `</div><div class="przy"><p id="grs">${q.t}</p><div class="rz"><button class="kn" data-a="grdodaj" id="grb" ${q.n ? '' : 'disabled'}>Dodaj do zmian</button><button class="kn d" style="flex:.6" data-a="grcz">Wyczyść</button></div></div>`;
 }
-document.addEventListener('change', e => { const x = e.target.closest('[data-g]'); if (!x) return; const { g, k } = x.dataset, m = g.slice(0, 7), d = st.draft[m] = st.draft[m] || {}, y = d[g] = d[g] || {}; y[k] = k === 'url' ? licz(x.value) : x.value; zapisz(); const q = grSuma(); $('#grs').textContent = q.t; $('#grb').disabled = !q.n; });
+document.addEventListener('change', e => { const x = e.target.closest('[data-g]'); if (!x) return; const { g, k } = x.dataset, m = g.slice(0, 7), d = st.draft[m] = st.draft[m] || {}, y = d[g] = d[g] || {}; y[k] = x.value; zapisz(); const q = grSuma(); $('#grs').textContent = q.t; $('#grb').disabled = !q.n; });
 
 function eWyplaty() {
-  const l = C.M.filter(x => x.przelew != null || x.odb || x.l4netto || x.netto).reverse(), z = l.filter(x => x.kontrola === 'SPRAWDŹ').length, cz = l.filter(x => x.przelew == null), dom = (cz[cz.length - 1] || { m: C.mies }).m;
+  const l = C.M.filter(x => x.przelew != null || x.rows.length).reverse(), z = l.filter(x => x.kontrola === 'SPRAWDŹ').length, cz = l.filter(x => x.przelew == null && x.m <= C.mies), dom = (cz[cz.length - 1] || { m: C.mies }).m;
+  const wyp = m => { const n = S.addM(m, 1), d = n + '-' + String(Math.min(st.p.dzWyp, S.dim(n))).padStart(2, '0'); return d < C.dzis ? 'termin minął ' + dl(d) : 'ok. ' + dl(d); };
+  const w = x => { const pl = x.przelew == null, gr = pl && x.zapl > 0, n = x.odb + x.zapl;
+    return `<button class="w" data-a="${pl && x.m >= C.mies ? 'lupa' : 'przelew'}" data-v="${x.m}"><span class="m"><p class="b">${mies(x.m)}</p><p class="s">${pl ? wyp(x.m) : `szacunek ${zl(x.netto)}${x.dataP ? ' · ' + dl(x.dataP) : ''}`}</p>${x.uwP ? `<p class="s">${esc(x.uwP)}</p>` : ''}</span><span class="r"><p class="b">${pl ? '≈ ' + zl(x.calk) : zl(x.przelew)}</p><p class="s ${x.kontrola === 'OK' ? 'ok' : x.kontrola === 'SPRAWDŹ' ? 'zle b' : ''}">${pl ? (gr ? `${n} ${odm(n, 'zmiana', 'zmiany', 'zmian')}` : 'czeka') : `${x.kontrola} · ${zn(x.rozn)}${zl(Math.abs(x.rozn))}`}</p></span></button>`; };
+  const bl = (t, q) => q.length ? `<h2>${t}</h2><div class="lista">${q.map(w).join('')}</div>` : '';
   return nagl('Wypłaty', z ? `${z} do sprawdzenia` : l.some(x => x.przelew != null) ? 'Wszystkie przelewy się zgadzają' : 'Porównanie przelewów z szacunkiem') + `<div class="rz" style="margin:0 0 14px"><button class="kn" data-a="przelew" data-v="${dom}">+ Przelew</button></div>` +
-    (l.length ? `<div class="lista">${l.map(x => `<button class="w" data-a="przelew" data-v="${x.m}"><span class="m"><p class="b">${mies(x.m)}</p><p class="s">szacunek ${zl(x.netto)}${x.dataP ? ' · ' + dl(x.dataP) : ''}</p>${x.uwP ? `<p class="s">${esc(x.uwP)}</p>` : ''}</span><span class="r"><p class="b">${x.przelew == null ? '–' : zl(x.przelew)}</p><p class="s ${x.kontrola === 'OK' ? 'ok' : x.kontrola === 'SPRAWDŹ' ? 'zle b' : ''}">${x.rozn == null ? 'czeka' : `${x.kontrola} · ${zn(x.rozn)}${zl(Math.abs(x.rozn))}`}</p></span></button>`).join('')}</div><p class="s" style="margin-top:12px">OK = różnica do ${pr(st.p.tol)}. SPRAWDŹ = zajrzyj na pasek: premia, potrącenie albo błąd.</p>` : '<div class="pusto">Pierwszy przelew dodasz po przepracowanym miesiącu.</div>');
+    (l.length ? bl('Nadchodzące', l.filter(x => x.przelew == null).reverse()) + bl('Otrzymane', l.filter(x => x.przelew != null)) + `<p class="s" style="margin-top:12px">OK = różnica do ${pr(st.p.tol)}. SPRAWDŹ = zajrzyj na pasek: premia, potrącenie albo błąd.</p>` : '<div class="pusto">Miesiące pojawią się tu, gdy dodasz zmiany.</div>');
 }
 const max1 = (a, f) => Math.max(1e-9, ...a.map(f));
 function eStat() {
@@ -245,7 +247,8 @@ const KAT = {
 function eWiecej() {
   const k = KAT[U.pod];
   if (k) return nagl(k[0], '', '<button class="zam" data-a="kat" data-v="">Wróć</button>') + '<div class="lista">' + k[2].map(x => mt(...x)).join('') + '</div>';
-  return nagl('Więcej') + '<div class="kaf">' + Object.entries(KAT).map(([v, [t, i]]) => `<button data-a="kat" data-v="${v}"><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg><span>${t}</span></button>`).join('') + '</div>';
+  const n = C.ost.length, inf = { kalk: [h1(C.u.zostalo), 'urlopu zostało'], dane: n ? [n, odm(n, 'ostrzeżenie', 'ostrzeżenia', 'ostrzeżeń')] : [C.rows.length, odm(C.rows.length, 'wpis', 'wpisy', 'wpisów')], ust: [C.stawkaDzis ? zl(C.stawkaDzis) : '–', 'brutto za godzinę'], app: ['v' + WER, 'wersja aplikacji'] };
+  return nagl('Więcej') + '<div class="kaf">' + Object.entries(KAT).map(([v, [t, i]]) => `<button data-a="kat" data-v="${v}"><span class="kg"><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg><b>${t}</b></span><span class="kw"><b>${inf[v][0]}</b><small>${inf[v][1]}</small></span></button>`).join('') + '</div>';
 }
 function fUst(t, pola, op, spr) { arkusz({ t, op, pola: pola.map(f => ({ ...f, v: f.pc ? st.p[f.k] * 100 : st.p[f.k] === true ? '1' : st.p[f.k] === false ? '' : st.p[f.k] })), ok: w => { for (const f of pola) if (f.t === 'num' && !f.op && !(w[f.k] >= 0)) return `Popraw pole „${f.l}”.`; const b = spr && spr(w); if (b) return b; zmien(s => pola.forEach(f => { s.p[f.k] = f.pc ? S.rnd(w[f.k] / 100, 6) : typeof st.p[f.k] === 'boolean' ? w[f.k] === '1' : f.lb ? +w[f.k] : w[f.k]; }), 'Zapisano ustawienia'); } }); }
 
@@ -261,7 +264,7 @@ async function udost(nazwa, typ, t) {
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nazwa; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); return true;
 }
-const WER = 8;
+const WER = 9;
 function wczytajPlik() { const i = $('#plik'); i.value = ''; i.click(); }
 function info(t, op, b) { const d = $('#pytanie'); d.onclick = d.onclose = null; d.innerHTML = `<form><div class="nag"><b>${esc(t)}</b></div><p>${esc(op)}</p>${b ? '<div class="rz"><button type="button" class="kn" id="infoOk">OK</button></div>' : ''}</form>`; if (!d.open) d.showModal(); d.tabIndex = -1; d.focus(); if (b) $('#infoOk').onclick = () => d.close(); }
 async function plikWybrany(f) {
@@ -281,8 +284,7 @@ const A = {
   tab: v => { $('#toast').classList.remove('on'); U.t = v; U.pod = null; rys(1); }, zamknij, cofnij: () => { if (popr) { st = JSON.parse(popr); popr = null; zapisz(); rys(); toast('Cofnięto'); } }, usunF: () => { const f = form.us; zamknij(); f(); },
   tak: oznacz, inne: v => fZmiana(C.rows.find(x => x.id === v), true), edytuj: v => pZmiana(C.rows.find(x => x.id === v)), edytujF: v => fZmiana(C.rows.find(x => x.id === v)), nowa: () => fZmiana(null), dzien: v => { const r = C.rows.find(x => x.date === v); r ? pZmiana(r) : fZmiana({ date: v, status: v < C.dzis ? 'TAK' : 'NIE' }); },
   km: v => { U.km = +v ? S.addM(U.km || C.mies, +v) : null; rys(); }, filtr: v => { U.f = v; rys(); }, dopotw: () => { U.t = 'zmiany'; U.f = 'plan'; rys(1); }, urlop: fUrlop, l4: fL4,
-  grafik: () => { $('#toast').classList.remove('on'); U.t = 'zmiany'; U.pod = 'grafik'; rys(1); }, grzam: () => { U.pod = null; rys(1); }, gm: v => { U.gm = S.addM(U.gm, +v); rys(); }, wzor: v => { U.br = U.br === v ? null : v; rys(); },
-  grdz: v => { if (!U.br || C.rows.some(x => x.date === v)) return; const m = v.slice(0, 7), d = st.draft[m] = st.draft[m] || {}, [od, dd] = U.br.split('|'); if (d[v] && d[v].od === od && d[v].do === dd) delete d[v]; else d[v] = { od, do: dd }; zapisz(); rys(); },
+  grafik: () => { $('#toast').classList.remove('on'); U.t = 'zmiany'; U.pod = 'grafik'; rys(1); }, grzam: () => { U.pod = null; rys(1); }, gm: v => { U.gm = S.addM(U.gm, +v); rys(); },
   grcz: () => zmien(s => { delete s.draft[U.gm]; }, 'Wyczyszczono grafik'), grdodaj: () => { const n = grSuma().n; zmien(s => { dodajGr(s, U.gm); }, `Dodano dni: ${n}`); U.pod = null; U.f = 'plan'; rys(1); },
   przelew: fPrzelew, lupa: v => { U.t = 'stat'; U.lm = v; rys(1); $('#lupa') && $('#lupa').scrollIntoView(); },
   ostrz: () => { arkusz({ t: 'Kontrola danych', b: 'Zamknij', pola: [], ok: () => {} }); $('#pod').hidden = false; $('#pod').innerHTML = C.ost.length ? C.ost.map(o => `<button type="button" class="w" style="padding:6px 0" data-a="ostrzE" data-v="${esc(o.id)}"><span class="m"><b>${dlr(o.date)}</b><br>${esc(o.t)}</span><span>›</span></button>`).join('') : 'Brak ostrzeżeń: daty, godziny, święta i niedziele niehandlowe się zgadzają.'; }, ostrzE: v => A.edytuj(v),
@@ -309,6 +311,16 @@ const A = {
 document.addEventListener('click', e => { const x = e.target.closest('[data-a]'); if (x && A[x.dataset.a]) { e.preventDefault(); A[x.dataset.a](x.dataset.v); } });
 document.addEventListener('change', e => { if (e.target.matches('[data-lupa]')) { U.lm = e.target.value; rys(); } });
 
+// kliknięcie: element ugina się i sprężyście wraca (także ten narysowany na nowo)
+document.addEventListener('touchstart', () => {}, { passive: true }); // Safari włącza :active dopiero z tym nasłuchem
+document.addEventListener('click', e => {
+  let x = e.target.closest('button,a.kn,tr[data-a]'); if (!x || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!x.isConnected && x.dataset.a) x = document.querySelector(`[data-a="${CSS.escape(x.dataset.a)}"][data-v="${CSS.escape(x.dataset.v || '')}"]`);
+  if (!x || !x.offsetWidth) return;
+  const k = 1 - Math.min(.09, 14 / x.offsetWidth);
+  x.animate([{ scale: 1 }, { scale: k, offset: .28 }, { scale: 1 + (1 - k) * .4, offset: .62 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
+  if (x.closest('nav')) x.querySelector('svg').animate([{ transform: 'scale(.75)' }, { transform: 'scale(1.22)', offset: .5 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+});
 const IK = { start: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', zmiany: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>', wyplaty: '<rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/>', stat: '<path d="M5 20v-7M12 20V5M19 20v-10"/>', wiecej: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>' };
 function rys(gora) {
   C = S.licz(st, dzis()); $('#ekran').innerHTML = { start: eStart, zmiany: eZmiany, wyplaty: eWyplaty, stat: eStat, wiecej: eWiecej }[U.t]();
