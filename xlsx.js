@@ -82,7 +82,7 @@ async function importuj(buf) {
   }
   p.tryb = v(P, 'C7') || p.tryb; p.wspRecz = num('C8', p.wspRecz); p.etat = num('C16', p.etat); p.progPrzerwy = num('C19', p.progPrzerwy); p.dlPrzerwy = num('C20', p.dlPrzerwy);
   if (P.C21 && !P.C21.f) p.stawkaUrlop = num('C21', null);
-  p.granicaRano = czas(v(P, 'C22')) || p.granicaRano; p.dzWyp = num('C23', p.dzWyp); p.tol = num('C24', p.tol); p.wakOd = num('C25', p.wakOd); p.wakDo = num('C26', p.wakDo);
+  p.granicaRano = czas(v(P, 'C22')) || p.granicaRano; p.tol = num('C24', p.tol); p.wakOd = num('C25', p.wakOd); p.wakDo = num('C26', p.wakDo);
   p.nazwaKal = v(P, 'C27') || p.nazwaKal; p.granicaZamek = czas(v(P, 'C28')) || p.granicaZamek; p.granicaZamekNd = czas(v(P, 'C29')) || p.granicaZamekNd;
   p.procL4 = num('C30', p.procL4); p.wspL4 = num('C31', p.wspL4); p.dzDyspo = num('C88', p.dzDyspo);
   for (let r = 37; r <= 55; r++) { const d = data(v(P, 'B' + r)); if (d && num('C' + r)) p.stawki.push({ od: d, kw: num('C' + r) }); }

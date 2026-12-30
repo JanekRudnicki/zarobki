@@ -218,3 +218,11 @@ button,nav,.kd,h1,h2{-webkit-user-select:none;user-select:none;-webkit-touch-cal
 header .dod{height:44px;padding:0 19px;border-radius:999px;background:var(--a);color:#fff;font-weight:650;box-shadow:0 2px 0 var(--ac),var(--cz);flex:none;margin:-5px 0}
 header .dod:active{transform:translateY(2px);box-shadow:none}
 .sg button{white-space:nowrap}
+
+/* wypłata i dyspozycyjność w kalendarzu */
+.dz{position:relative}.zn{position:absolute;top:-6px;right:-5px;font-size:13px;line-height:1;letter-spacing:-3px;padding-right:3px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.term{margin-top:14px;border-top:1px solid var(--l)}.term>div{display:flex;align-items:center;gap:12px;min-height:58px;border-bottom:1px solid var(--l)}.term>div:last-child{border:0;margin-bottom:-8px}
+.term .m{flex:1;min-width:0}.term .m b{display:block;font-weight:650}.term small{color:var(--t2);font-size:13px}.term .b{white-space:nowrap}
+.term .zam{min-height:40px;height:40px;padding:0 15px;border-radius:999px;font-size:15px;background:var(--b2);border:1px solid var(--b2k);box-shadow:0 2px 0 var(--b2c),var(--cz)}
+.dwa .kaB{text-align:left}
+@media(max-width:350px){.tb{font-size:12px}.tb td,.tb th{padding-left:5px}}

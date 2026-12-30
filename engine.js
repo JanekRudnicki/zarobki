@@ -48,13 +48,17 @@ function dniRobocze(a, b) { let n = 0; for (let d = a; d <= b; d = addD(d, 1)) i
 function domyslne() {
   return { v: 1, shifts: [], pay: [], draft: {}, p: {
     firma: '', tryb: 'Wzór', wspRecz: 0.79, etat: 1, progPrzerwy: 6, dlPrzerwy: 0, stawkaUrlop: null,
-    granicaRano: '10:00', granicaZamek: '21:00', granicaZamekNd: '20:00', dzWyp: 10, tol: 0.02,
-    wakOd: 7, wakDo: 9, nazwaKal: 'Praca', procL4: 0.8, wspL4: 0.91, dzDyspo: 10, pitZero: false,
+    granicaRano: '10:00', granicaZamek: '21:00', granicaZamekNd: '20:00', tol: 0.02,
+    wakOd: 7, wakDo: 9, nazwaKal: 'Praca', procL4: 0.8, wspL4: 0.91, dzDyspo: 10, dyspoM: {}, pitZero: false,
     stawki: [], skl: [{ od: '2026-01-01', zus: .1371, zdrow: .09, pit: .12, kup: 250, ulga: 300, ekw: 0 }], pula: {} } };
 }
 // ostatni wpis obowiązujący w danym dniu (jak PODAJ.POZYCJĘ z typem 1)
 const wgDaty = (l, d) => { let r = null; for (const x of l) if (x.od <= d) r = x; return r; };
 
+const DZ_WYP = 10; // wypłata zawsze 10. dnia miesiąca
+const dzienWyplaty = m => m + '-' + DZ_WYP;
+// deadline dyspozycyjności w miesiącu m: własna data albo domyślny dzień
+const dyspoW = (p, m) => p.dyspoM[m] || m + '-' + String(Math.min(p.dzDyspo, dim(m))).padStart(2, '0');
 const jestUrlop = s => s.startsWith('URLOP');
 function miesNetto(b, s, p, wsp) {
   if (!b) return 0;
@@ -156,9 +160,8 @@ function licz(st, dzis) {
     if (praca && r.wd === 6 && !swieto(r.date) && !niedzieleHandlowe(+r.date.slice(0, 4)).includes(r.date)) add(r, 'Zmiana w niedzielę niehandlową');
   });
 
-  const dzD = +dzis.slice(8, 10), dd = m => m + '-' + String(Math.min(p.dzDyspo, dim(m))).padStart(2, '0');
   return { dzis, mies, rows, M, by, tak, nie, urlR, u, ost, wspNetto, wspAuto, stawkaDzis: stawka(dzis), stawka, sk,
-    nast: nie[0] || null, zalegle: nie.filter(r => r.date < dzis), dyspo: dzD <= p.dzDyspo ? dd(mies) : dd(addM(mies, 1)), p };
+    nast: nie[0] || null, zalegle: nie.filter(r => r.date < dzis), dyspo: dyspoW(p, mies) >= dzis ? dyspoW(p, mies) : dyspoW(p, addM(mies, 1)), p };
 }
 
 function staty(c) {
@@ -227,5 +230,5 @@ function ics(c, teraz) {
   }
   l.push('END:VCALENDAR'); return { n: z.length, t: l.join('\r\n') + '\r\n' };
 }
-g.Silnik = { DNI, MC, MCD, rnd, sum, addD, diffD, wd, mon, ym, addM, dim, eom, swieta, swieto, niedzieleHandlowe, dniRobocze, domyslne, jestUrlop, licz, trwa, staty, lupa, kalkUrlop, etat, ics };
+g.Silnik = { DNI, MC, MCD, rnd, sum, addD, diffD, wd, mon, ym, addM, dim, eom, swieta, swieto, niedzieleHandlowe, dniRobocze, domyslne, dzienWyplaty, dyspoW, jestUrlop, licz, trwa, staty, lupa, kalkUrlop, etat, ics };
 })(typeof window === 'undefined' ? globalThis : window);
