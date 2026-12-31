@@ -96,7 +96,7 @@ dialog:focus,dialog:focus-visible{outline:none}
 .mt{min-height:52px}.mt.x .b{color:#DC2626}@media(prefers-color-scheme:dark){.mt.x .b{color:#FF7B7B}}
 
 /* okienka na środku ekranu */
-dialog{margin:auto;width:calc(100% - 36px);max-width:520px;border-radius:30px;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px)}
+dialog{margin:auto;width:calc(100% - 36px);max-width:520px;border-radius:30px;max-height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px)}
 dialog form{padding:20px 18px}
 dialog[open]{animation:zjaw .2s ease-out}@keyframes zjaw{from{transform:scale(.95);opacity:0}}
 
@@ -227,8 +227,8 @@ header .dod:active{transform:translateY(2px);box-shadow:none}
 @media(max-width:350px){.tb{font-size:12px}.tb td,.tb th{padding-left:5px}}
 
 /* ---------- szkielet: przewija się tylko #ekran, menu leży poza nim ---------- */
-html{height:100%;overflow:hidden}body{position:relative;height:100dvh;overflow:hidden}
-@media(display-mode:standalone){body{height:100vh}}
+/* 100%, nie vh: na iPhonie vh w zainstalowanej aplikacji liczy też pasek stanu i menu wyjeżdża za ekran */
+html{height:100%;overflow:hidden}body{position:relative;height:100%;overflow:hidden}
 #ekran{height:100%;max-width:none;margin:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-left:max(16px,calc(50% - 294px));padding-right:max(16px,calc(50% - 294px))}
 body:has(dialog[open]) #ekran{overflow:hidden}
 nav,#toast,body::after{position:absolute}
