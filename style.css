@@ -218,7 +218,7 @@ header .dod{height:44px;padding:0 19px;border-radius:999px;background:var(--a);c
 header .dod:active{transform:translateY(2px);box-shadow:none}
 .sg button{white-space:nowrap}
 
-/* wypłata i dyspozycyjność w kalendarzu */
+/* dyspozycyjność w kalendarzu */
 .dz{position:relative}
 .term{margin-top:14px;border-top:1px solid var(--l)}.term>div{display:flex;align-items:center;gap:12px;min-height:58px;border-bottom:1px solid var(--l)}.term>div:last-child{border:0;margin-bottom:-8px}
 .term .m{flex:1;min-width:0}.term .m b{display:block;font-weight:650}.term small{color:var(--t2);font-size:13px}.term .b{white-space:nowrap}
@@ -240,12 +240,14 @@ h2{margin:30px 2px 12px}
 .dwa .sr{margin:2px 0}
 .pory{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;margin:0 0 14px}
 .leg{justify-content:center}
-/* wypłata i dyspozycyjność: obwódki jak w legendzie */
+/* dyspozycyjność: obwódka jak w legendzie */
 :root{--dy:#2563EB}@media(prefers-color-scheme:dark){:root{--dy:#60A5FA}}
-.pk.WY,.pk.DY{width:13px;height:13px;background:none;border:2.5px solid var(--pr)}.pk.DY{border-color:var(--dy)}
-.dz.wyp::after,.dz.dys::before{content:"";position:absolute;inset:0;border-radius:inherit;border:2.5px solid var(--pr);pointer-events:none}.dz.dys::before{border-color:var(--dy)}
-.dz.wyp.dys::before{inset:4px;border-radius:10px}
+.pk.DY{width:13px;height:13px;background:none;border:2.5px solid var(--dy)}
+.dz.dys::before{content:"";position:absolute;inset:0;border-radius:inherit;border:2.5px solid var(--dy);pointer-events:none}
 .term small{display:block}
 @media(max-width:350px){.dwa .ka{padding:14px}.dwa .sr{font-size:18px}.dwa .s{font-size:13px}.pory{font-size:13px}}
 @media(max-width:350px){.w{gap:9px}.w .b{font-size:15px}.kd{width:32px}}
 #ekran{scroll-padding:calc(env(safe-area-inset-top) + 16px) 0 calc(env(safe-area-inset-bottom) + 170px)}
+/* kalendarz ma w każdym miesiącu ten sam rozmiar: zawsze 6 tygodni i pełna legenda */
+.kal{grid-template-rows:auto repeat(6,52px)}.pory span,.nag .s,.term .m b,.term small{white-space:nowrap}.term .m{overflow:hidden}.term small{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:350px){.pory{font-size:12px}}

@@ -46,10 +46,10 @@ function niedzieleHandlowe(y) {
 function dniRobocze(a, b) { let n = 0; for (let d = a; d <= b; d = addD(d, 1)) if (wd(d) < 5 && !swieto(d)) n++; return n; }
 
 function domyslne() {
-  return { v: 1, shifts: [], pay: [], draft: {}, p: {
+  return { v: 1, pit26: 1, shifts: [], pay: [], draft: {}, p: {
     firma: '', tryb: 'Wzór', wspRecz: 0.79, etat: 1, progPrzerwy: 6, dlPrzerwy: 0, stawkaUrlop: null,
     granicaRano: '10:00', granicaZamek: '21:00', granicaZamekNd: '20:00', tol: 0.02,
-    wakOd: 7, wakDo: 9, nazwaKal: 'Praca', procL4: 0.8, wspL4: 0.91, dzDyspo: 10, dyspoM: {}, pitZero: false,
+    wakOd: 7, wakDo: 9, nazwaKal: 'Praca', procL4: 0.8, wspL4: 0.91, dzDyspo: 10, dyspoM: {}, pitZero: true,
     stawki: [], skl: [{ od: '2026-01-01', zus: .1371, zdrow: .09, pit: .12, kup: 250, ulga: 300, ekw: 0 }], pula: {} } };
 }
 // ostatni wpis obowiązujący w danym dniu (jak PODAJ.POZYCJĘ z typem 1)
